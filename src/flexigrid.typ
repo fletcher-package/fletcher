@@ -427,8 +427,7 @@
       }
       // resolve relative expressions (rel: (uv: Δ), to: X)
       // by adding X + Δ in uv-space, not xy-space
-      // let (_, prev-xy) = cetz.coordinate.resolve(ctx, c.at("to", default: ()))
-      let prev-xy = ctx.prev.pt
+      let (_, prev-xy) = cetz.coordinate.resolve(ctx, c.at("to", default: ()))
       let prev-uv = xy-to-uv(fl, prev-xy)
       let new-uv = cetz.vector.add(prev-uv, c.rel.uv)
       return uv-to-xy(fl, new-uv)

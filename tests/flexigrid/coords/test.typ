@@ -15,3 +15,18 @@ Relative to $x y$ coords
     node((rel: (30deg*i, -5mm), to: <a>), radius: 2mm, stroke: .2pt, fill: none)
   }
 )
+
+#pagebreak()
+
+Relative to $u v$ coords
+
+#diagram(
+  node-fill: orange,
+  spacing: 5mm,
+  node((10,20), <a>, radius: 5mm),
+  node((12,22), <b>, radius: 2mm),
+  edge((rel: (0,1), to: <a>), "r,uu,l", "->", shorten: 1pt),
+  edge((rel: (0,-1), to: <a>), "l,dd,r", "->", shorten: 1pt),
+  edge((rel: (1,0), to: <b>), "u,ll,d", "->", shorten: 1pt),
+  edge((rel: (-1,0), to: <b>), "d,rr,u", "->", shorten: 1pt),
+)
