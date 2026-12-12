@@ -37,6 +37,8 @@
   label,
   debug: false,
 ) = {
+  import cetz.vector
+
   let info = anchors(label.pos, return-info: true)
 
   let tangent-angle = calc.atan2(info.vel.at(0), info.vel.at(1))
@@ -82,7 +84,7 @@
   // 2. resolve label.side to boolean or none/center and resolve anchor
   if label.side == auto {
     // automatically choose label side so that...
-    let is-curving = cetz.vector.len(info.accel) > 1e-5
+    let is-curving = vector.len(info.accel) > 1e-5
     if is-curving {
       // ...if the edge is curved, label is on the outer side
       let cross = info.accel.at(0) * info.vel.at(1) - info.accel.at(1) * info.vel.at(0)
@@ -129,7 +131,7 @@
     // direction of the label at that point
     let a = utils.thing-to-angle(label.anchor)
     let dir = (calc.cos(a), calc.sin(a), 0)
-    pt = info.multi-stroke-points.sorted(key: pt => cetz.vector.dot(pt, dir)).first()
+    pt = info.multi-stroke-points.sorted(key: pt => vector.dot(pt, dir)).first()
   }
   pt = cetz.util.revert-transform(ctx.transform, pt)
 
@@ -245,14 +247,16 @@
   decorate: none,
   crossing-stroke: none,
 ) = {
+  import cetz: path-util, util.resolve-number
+
   assert(utils.is-cetz-element(element))
   assert.eq(element.drawables.len(), 1)
   let drawable = element.drawables.first()
 
-  shorten = shorten.map(s => cetz.util.resolve-number(ctx, s))
+  shorten = shorten.map(s => resolve-number(ctx, s))
   if shorten.any(s => s != 0) {
     let path = drawable.segments
-    drawable.segments = cetz.path-util.shorten-to(path, shorten)
+    drawable.segments = path-util.shorten-to(path, shorten)
   }
 
   let (shorten-start, shorten-end, marks) = Marks.draw-marks-on-path(
@@ -277,7 +281,7 @@
     ..extra-path-effect-args,
   )
 
-  let total-length = drawables.map(d => cetz.path-util.length(d.segments)).sum(default: 0.)
+  let total-length = drawables.map(d => path-util.length(d.segments)).sum(default: 0.)
 
   if decorate != none {
     // panic("todo")
@@ -316,11 +320,16 @@
 
 
 #let find-snapping-drawables(ctx, nodes, edge) = {
+  // Import before creating the callbacks so they don't capture all of CeTZ
+  // and Nodes for every edge.
+  import cetz: process, vector
+  import Nodes: draw-node-snapping-outline
+
   // TODO: memoise this and store in node itself??
   let node-drawables(node, outset) = {
     if outset == auto { outset = node.style.outset }
-    let objs = Nodes.draw-node-snapping-outline(ctx, node, node.pos, outset)
-    return cetz.process.many(ctx, objs).drawables
+    let objs = draw-node-snapping-outline(ctx, node, node.pos, outset)
+    return process.many(ctx, objs).drawables
   }
 
   return (0, -1).map(i => {
@@ -342,10 +351,10 @@
       }
     } else if snap-to == auto {
       // find fletcher nodes nearby
-      let dist(node) = cetz.vector.dist(node.pos, pos)
+      let dist(node) = vector.dist(node.pos, pos)
       let node = nodes
         .filter(n => {
-          let r = cetz.vector.len(cetz.vector.sub(n.bounds.high, n.bounds.low))
+          let r = vector.len(vector.sub(n.bounds.high, n.bounds.low))
           n.snap and dist(n) <= r / 2
         })
         .sorted(key: dist)
@@ -520,6 +529,9 @@
 }
 
 #let resolve-edge-styles(ctx, data) = {
+  import cetz.util: resolve-number
+  import Marks: resolve-mark
+
   // resolve styles
   let ctx-style = ctx.style.at("edge", default: (:))
   if "stroke" in ctx-style {
@@ -536,7 +548,7 @@
   data.style.outset = utils
     .as-pair(data.style.outset)
     .map(x => {
-      if x == auto { x } else { cetz.util.resolve-number(ctx, x) }
+      if x == auto { x } else { resolve-number(ctx, x) }
     })
 
   // resolve extrude to multiples of edge thickness
@@ -561,7 +573,7 @@
   data.style.marks = data.style.marks.map(mark => {
     mark.scale = mark.at("scale", default: 1) * float(data.style.mark-scale)
     mark.edge-extrude = data.style.extrude
-    Marks.resolve-mark(mark, all-mark-styles)
+    resolve-mark(mark, all-mark-styles)
   })
 
   // validate some styles
@@ -607,6 +619,8 @@
   crossing: false,
   debug: auto,
 ) = {
+  import cetz.coordinate
+
   let data = (
     class: "edge",
     vertices: vertices,
@@ -682,7 +696,7 @@
     // resolve vertex coordinate expressions
     // discard ctx because we do not want to update ctx.prev.pt
     // edge vertices should never affect nodes with relative positions
-    let (_, ..vertices) = cetz.coordinate.resolve(ctx, ..data.vertices)
+    let (_, ..vertices) = coordinate.resolve(ctx, ..data.vertices)
     data.vertices = vertices
 
     draw-edge(ctx, data)
