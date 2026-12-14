@@ -402,8 +402,10 @@
 
 
 #let intersections(path, targets) = {
+  import intersection: path-path
+
   if type(targets) != array { targets = (targets,) }
-  (targets.map(target => intersection.path-path(target, path)).join() + ()).sorted(key: ((pt, path-index)) => {
+  (targets.map(target => path-path(target, path)).join() + ()).sorted(key: ((pt, path-index)) => {
     path-index
   })
 }
@@ -807,6 +809,8 @@
   miter-limit: 4.0,
   dynamic-radius: true,
 ) = {
+  import cetz.util: resolve-number
+
   assert(is-drawable(drawable))
 
   let extrude = utils.one-or-array(extrude, types: (int, float))
@@ -829,9 +833,9 @@
 
   let corner-radius = (
     if type(corner-radius) == array {
-      corner-radius.map(r => cetz.util.resolve-number(ctx, r))
+      corner-radius.map(r => resolve-number(ctx, r))
     } else {
-      cetz.util.resolve-number(ctx, corner-radius)
+      resolve-number(ctx, corner-radius)
     }
   )
 
@@ -1082,6 +1086,8 @@
   /// ```
   dynamic-radius: true,
 ) = {
+  import cetz: process, util.resolve-number
+
   extrude = utils.one-or-array(extrude, types: (int, float, length))
 
   if type(shorten-start) != array {
@@ -1098,9 +1104,9 @@
   cetz.draw.get-ctx(ctx => {
     let corner-radius = (
       if type(corner-radius) == array {
-        corner-radius.map(r => cetz.util.resolve-number(ctx, r))
+        corner-radius.map(r => resolve-number(ctx, r))
       } else {
-        cetz.util.resolve-number(ctx, corner-radius)
+        resolve-number(ctx, corner-radius)
       }
     )
 
@@ -1110,7 +1116,7 @@
       } else { e }
     })
 
-    let (ctx: new-ctx, drawables) = cetz.process.many(ctx, objs)
+    let (ctx: new-ctx, drawables) = process.many(ctx, objs)
 
     assert.eq(drawables.len(), 1)
     let cetz-node = new-ctx.nodes.values().at(0, default: none)

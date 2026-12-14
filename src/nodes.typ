@@ -30,8 +30,10 @@
 }
 
 #let draw-node-at(node, origin, debug: false) = {
+  import cetz.draw
+
   let bounds-center = cetz.vector.neg(cetz.vector.lerp(node.bounds.high, node.bounds.low, 0.5))
-  let translate-to-origin = cetz.draw.translate(cetz.vector.add(origin, bounds-center))
+  let translate-to-origin = draw.translate(cetz.vector.add(origin, bounds-center))
 
   (
     ctx => {
@@ -42,7 +44,7 @@
         let shape-is-visible = node.style.fill != none or node.style.stroke != none
         if shape-is-visible {
           for (i, extrude) in node.style.extrude.enumerate() {
-            cetz.draw.set-style(..node.style, fill: if i == 0 { node.style.fill })
+            draw.set-style(..node.style, fill: if i == 0 { node.style.fill })
             (node.style.draw)((
               size: node.body-size,
               style: node.style,
@@ -52,14 +54,14 @@
             ))
           }
         }
-        cetz.draw.content(..utils.rect-lo-hi(size: node.body-size), node.body, padding: -node.style.inset)
+        draw.content(..utils.rect-lo-hi(size: node.body-size), node.body, padding: -node.style.inset)
       }
 
       if node.style.layer != 0 {
-        objs = cetz.draw.on-layer(node.style.layer, objs)
+        objs = draw.on-layer(node.style.layer, objs)
       }
 
-      let group = cetz.draw.group(objs, name: node.name).first()(ctx)
+      let group = draw.group(objs, name: node.name).first()(ctx)
 
       group
 
@@ -76,13 +78,13 @@
 
   debug-group(layer: 10, {
     if node.cell != none and debug-level(debug, "node.cell") {
-      cetz.draw.rect(..utils.rect-lo-hi(..node.cell), ..DEBUG_STYLES.node.cell)
+      draw.rect(..utils.rect-lo-hi(..node.cell), ..DEBUG_STYLES.node.cell)
     }
 
     if debug-level(debug, "node.outset") {
-      cetz.draw.group({
-        cetz.draw.get-ctx(ctx => {
-          cetz.draw.set-style(..DEBUG_STYLES.node.outset)
+      draw.group({
+        draw.get-ctx(ctx => {
+          draw.set-style(..DEBUG_STYLES.node.outset)
           draw-node-snapping-outline(ctx, node, node.pos, node.style.outset)
         })
       })
@@ -91,19 +93,21 @@
     translate-to-origin
 
     if debug-level(debug, "node.origin") {
-      cetz.draw.circle((0, 0), radius: 0.8pt, fill: red, stroke: none)
+      draw.circle((0, 0), radius: 0.8pt, fill: red, stroke: none)
     }
     if debug-level(debug, "node.body") {
-      cetz.draw.rect(..utils.rect-lo-hi(size: node.body-size), ..DEBUG_STYLES.node.body)
+      draw.rect(..utils.rect-lo-hi(size: node.body-size), ..DEBUG_STYLES.node.body)
     }
     if debug-level(debug, "node.bounds") {
-      cetz.draw.rect(node.bounds.low, node.bounds.high, ..DEBUG_STYLES.node.bounds)
+      draw.rect(node.bounds.low, node.bounds.high, ..DEBUG_STYLES.node.bounds)
     }
   })
 }
 
 
 #let resolve-node-shape(ctx, node-styles, node) = {
+  import cetz.draw
+
   let shape = node.shape
 
   // a node shape is a dictionary with a `draw` entry
@@ -118,9 +122,9 @@
 
   // be forgiving
   let aliases(it) = {
-    if it in (std.circle, cetz.draw.circle) { return "circle" }
+    if it in (std.circle, draw.circle) { return "circle" }
     if it == std.ellipse { return "ellipse" }
-    if it in (std.rect, cetz.draw.rect) { return "rect" }
+    if it in (std.rect, draw.rect) { return "rect" }
     if it == none { return "none" }
     return it
   }
@@ -211,6 +215,8 @@
 }
 
 #let resolve-node-styles(ctx, node) = {
+  import cetz.util: resolve-number
+
   // get style defaults (not yet with the node's specific styles)
   let node-styles = cetz.styles.resolve(
     {
@@ -250,14 +256,14 @@
 
   // resolve lengths to dimensionless numbers
 
-  let thickness = cetz.util.resolve-number(ctx, utils.get-thickness(style.stroke))
+  let thickness = resolve-number(ctx, utils.get-thickness(style.stroke))
   style.extrude = utils
     .one-or-array(style.extrude)
     .map(e => {
-      if type(e) == length { cetz.util.resolve-number(ctx, e) } else if type(e) in (int, float) { e * thickness }
+      if type(e) == length { resolve-number(ctx, e) } else if type(e) in (int, float) { e * thickness }
     })
 
-  style.outset = cetz.util.resolve-number(ctx, style.outset)
+  style.outset = resolve-number(ctx, style.outset)
 
   return style
 }
@@ -342,10 +348,12 @@
 /// Resolve an enclose node given the final layout information
 /// about all preceding nodes.
 #let resolve-enclose-node(ctx, data, preceding-nodes) = {
+  import cetz: coordinate, util.resolve-number, vector
+
   let node-corners(node) = {
     return (
-      cetz.vector.add(node.bounds.low, node.pos),
-      cetz.vector.add(node.bounds.high, node.pos),
+      vector.add(node.bounds.low, node.pos),
+      vector.add(node.bounds.high, node.pos),
     )
   }
 
@@ -364,7 +372,7 @@
       }
 
       let coord = utils.interpret-as-uv(key)
-      let (_, (x, y, ..)) = cetz.coordinate.resolve(ctx, coord)
+      let (_, (x, y, ..)) = coordinate.resolve(ctx, coord)
 
       return ((x, y),)
     }
@@ -376,7 +384,7 @@
     .util
     .as-padding-dict(data.style.inset)
     .pairs()
-    .map(((k, v)) => (k, cetz.util.resolve-number(ctx, v)))
+    .map(((k, v)) => (k, resolve-number(ctx, v)))
     .to-dict()
 
   bounds.low.at(0) -= padding.left
@@ -384,12 +392,12 @@
   bounds.high.at(0) += padding.right
   bounds.high.at(1) += padding.top
 
-  data.pos = cetz.vector.lerp(bounds.low, bounds.high, 0.5)
+  data.pos = vector.lerp(bounds.low, bounds.high, 0.5)
   data.bounds = (
-    high: cetz.vector.sub(bounds.high, data.pos),
-    low: cetz.vector.sub(bounds.low, data.pos),
+    high: vector.sub(bounds.high, data.pos),
+    low: vector.sub(bounds.low, data.pos),
   )
-  data.body-size = cetz.vector.sub(bounds.high, bounds.low).slice(0, 2)
+  data.body-size = vector.sub(bounds.high, bounds.low).slice(0, 2)
   data
 }
 
@@ -397,6 +405,8 @@
   ..options,
   debug: auto,
 ) = {
+  import cetz: coordinate, process
+
   let data = (
     class: "node",
     pos: options.position,
@@ -423,7 +433,7 @@
 
   // open question: should this be explicitly memoised between passes?
   let draw-and-process(ctx, data) = {
-    cetz.process.many(ctx, {
+    process.many(ctx, {
       draw-node-at(data, data.pos, debug: data.debug)
     })
   }
@@ -460,7 +470,7 @@
 
         // resolve uv coordinates now
         let pos = utils.interpret-as-uv(data.pos)
-        let (ctx, uv) = cetz.coordinate.resolve(ctx, pos)
+        let (ctx, uv) = coordinate.resolve(ctx, pos)
         data.uv-pos = if not uv.any(float.is-nan) { uv.slice(0, 2) }
 
         // do not draw anything in layout pass
@@ -484,7 +494,7 @@
           data = resolve-enclose-node(ctx, data, preceding-nodes)
         } else {
           // this is an xy node
-          let (_, xy) = cetz.coordinate.resolve(ctx, data.pos)
+          let (_, xy) = coordinate.resolve(ctx, data.pos)
           if xy.any(float.is-nan) {
             utils.error("node coordinate #0 did not resolve (hint: nodes cannot depend on edges)", data.pos)
           }
@@ -514,7 +524,7 @@
           data = resolve-enclose-node(ctx, data, fletcher-ctx.nodes)
         }
 
-        let (ctx, xy) = cetz.coordinate.resolve(ctx, data.pos)
+        let (ctx, xy) = coordinate.resolve(ctx, data.pos)
         data.pos = xy
         ctx.shared-state.fletcher.nodes.push(data)
 

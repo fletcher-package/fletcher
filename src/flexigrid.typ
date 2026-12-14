@@ -571,6 +571,8 @@
   max-layout-iterations: 20,
   debug: false,
 ) = {
+  import cetz.util: resolve-number
+
   if args.named().len() > 0 {
     utils.error("unknown named argument: #..0", args.named().keys())
   }
@@ -580,7 +582,7 @@
   let axis-flips = interpret-axes(axes)
 
   cetz.draw.get-ctx(ctx => {
-    let spacing = spacing.map(g => cetz.util.resolve-number(ctx, g))
+    let spacing = spacing.map(g => resolve-number(ctx, g))
 
     /* Layout pass */
     // During the layout pass, all fletcher nodes are extracted and measured

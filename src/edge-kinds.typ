@@ -1,5 +1,6 @@
 #import "utils.typ"
 #import "deps.typ": cetz
+#import cetz.vector
 
 #let EDGE_KINDS = (
   line: (
@@ -13,7 +14,7 @@
       let perp-dist = if type(bend) == angle {
         let sin-bend = calc.sin(bend)
         if calc.abs(sin-bend) < 1e-3 { return cetz.draw.line(a, b) }
-        let half-chord-len = cetz.vector.dist(a, b) / 2
+        let half-chord-len = vector.dist(a, b) / 2
         half-chord-len * (1 - calc.cos(bend)) / sin-bend
       } else {
         bend
@@ -80,15 +81,15 @@
     pre-snapping-adjust: (edge, snap-objects) => {
       if snap-objects.first() == none { return edge }
       let bounds = cetz.process.aabb.aabb(cetz.path-util.bounds(snap-objects.first().first().segments))
-      let (w, h, ..) = cetz.vector.sub(bounds.high, bounds.low)
+      let (w, h, ..) = vector.sub(bounds.high, bounds.low)
 
       let (loop: θ, size, fit) = edge.shape.args
       let v = (w / 2 * calc.cos(θ), h / 2 * calc.sin(θ))
       // distance from node center to loop center
-      let d = cetz.vector.len((cetz.vector.len(v), size))
+      let d = vector.len((vector.len(v), size))
       let s = d * fit - size
-      let shift = cetz.vector.scale(cetz.vector.norm(v), s)
-      edge.vertices = edge.vertices.map(pt => cetz.vector.add(pt, shift))
+      let shift = vector.scale(vector.norm(v), s)
+      edge.vertices = edge.vertices.map(pt => vector.add(pt, shift))
       return edge
     },
     draw: ((loop, size), (a, ..)) => {
@@ -110,14 +111,14 @@
     pre-snapping-adjust: (edge, snap-objects) => {
       if snap-objects.first() == none { return edge }
       let bounds = cetz.process.aabb.aabb(cetz.path-util.bounds(snap-objects.first().first().segments))
-      let (w, h, ..) = cetz.vector.sub(bounds.high, bounds.low)
+      let (w, h, ..) = vector.sub(bounds.high, bounds.low)
 
       let (bow: θ, size, fit) = edge.shape.args
       let v = (w / 2 * calc.cos(θ), h / 2 * calc.sin(θ))
-      let d = cetz.vector.len(v)
+      let d = vector.len(v)
       let s = d * fit - calc.min(d, size / 4) // make about a quarter of the bow overlap the node
-      let shift = cetz.vector.scale(cetz.vector.norm(v), s)
-      edge.vertices = edge.vertices.map(pt => cetz.vector.add(pt, shift))
+      let shift = vector.scale(vector.norm(v), s)
+      edge.vertices = edge.vertices.map(pt => vector.add(pt, shift))
       return edge
     },
     draw: ((bow, size, angle), (a, _)) => {

@@ -251,20 +251,22 @@
   shift: 0,
   debug: false,
 ) = {
+  import cetz: path-util, util.apply-transform, vector
+
   let thickness = utils.get-thickness(stroke).to-absolute() / ctx.length
 
-  let path-len = cetz.path-util.length(path)
+  let path-len = path-util.length(path)
 
   let inv-transform = cetz.matrix.inverse(ctx.transform)
-  let inv-origin = cetz.util.apply-transform(inv-transform, (0., 0., 0.))
+  let inv-origin = apply-transform(inv-transform, (0., 0., 0.))
   let sample-pt(t, reverse) = {
-    let info = cetz.path-util.point-at(path, t, reverse: reverse)
+    let info = path-util.point-at(path, t, reverse: reverse)
     if info == none {
       // don't crash if path has zero length
-      return (cetz.path-util.first-subpath-start(path), 0deg)
+      return (path-util.first-subpath-start(path), 0deg)
     }
-    let pt = cetz.util.apply-transform(inv-transform, info.point)
-    let dir = cetz.vector.angle2(cetz.util.apply-transform(inv-transform, info.direction), inv-origin)
+    let pt = apply-transform(inv-transform, info.point)
+    let dir = vector.angle2(apply-transform(inv-transform, info.direction), inv-origin)
     (pt, dir)
   }
 
@@ -290,14 +292,14 @@
     let (pivot-pt, dir) = sample-pt(pivot * thickness, at-end)
 
     let angle = (
-      if pivot == swing { dir } else { cetz.vector.angle2(pivot-pt, swing-pt) }
+      if pivot == swing { dir } else { vector.angle2(pivot-pt, swing-pt) }
     )
 
     if swing <= pivot { angle += 180deg }
     if at-end { angle += 180deg }
 
     let shift-vec = utils.polar(shift*thickness, angle + 90deg)
-    let pt = cetz.vector.add(pivot-pt, shift-vec)
+    let pt = vector.add(pivot-pt, shift-vec)
     let drawn = draw-mark(
       mark,
       origin: pt,
@@ -385,15 +387,15 @@
   ))
 
   cetz.canvas(length: t, {
-    import cetz.draw
+    import cetz: draw, process, vector
 
     let mark-obj = draw-mark(mark, stroke: stroke)
 
     draw.get-ctx(ctx => {
       // get size of mark
-      let (bounds,) = cetz.process.many(ctx, mark-obj)
+      let (bounds,) = process.many(ctx, mark-obj)
       let (low, high) = bounds
-      let (w, h, ..) = cetz.vector.sub(high, low)
+      let (w, h, ..) = vector.sub(high, low)
 
       let y = calc.max(4, h / 2) + 2
       let length = if length == auto { w + 20 } else { length / t }
