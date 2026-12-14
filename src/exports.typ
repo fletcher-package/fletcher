@@ -7,4 +7,5 @@
 #import "paths.typ"
 #import "parsing.typ"
 #import "deps.typ": cetz
+#let hide = cetz.draw.hide
 #import "utils.typ"
