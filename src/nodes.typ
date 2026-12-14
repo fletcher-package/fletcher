@@ -29,6 +29,7 @@
   })
 }
 
+// Adds node drawables, anchors and updates ctx.prev.pt
 #let draw-node-at(node, origin, debug: false) = {
   import cetz.draw
 
@@ -63,6 +64,7 @@
 
       let group = draw.group(objs, name: node.name).first()(ctx)
 
+      group.ctx.prev.pt = origin
       group
 
       // handle anchors if named
