@@ -6,5 +6,5 @@
 #import "flexigrid.typ": flexigrid
 #import "paths.typ"
 #import "parsing.typ"
-#import "deps.typ": cetz
+#import "deps.typ": cetz, hide
 #import "utils.typ"
