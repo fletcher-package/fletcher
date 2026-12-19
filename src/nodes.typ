@@ -130,9 +130,9 @@
   }
   shape = aliases(shape)
 
-  // use default shape unless node has styles for that shape
+  // use the default for automatic shapes if it accepts the node's style options
   let default-shape = node-styles.at("shape", default: auto)
-  if default-shape != auto {
+  if shape == auto and default-shape != auto {
     default-shape = aliases(default-shape)
     let valid-args = {
       all-shapes.at(default-shape).keys()
